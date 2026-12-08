@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "super-compressor"
+version = "1.0.0"
+description = "Corpus-level photo library compressor with psychovisual AV1 water-filling, JPEG-XL lossless transcoding, personal dictionary routing, and an interactive web playground."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=2.0",
+    "pillow>=11.0",
+    "pillow-avif-plugin>=1.5",
+    "pillow-heif>=1.0",
+    "pillow-jxl-plugin>=1.3",
+    "scipy>=1.14",
+    "torch>=2.4",
+    "zstandard>=0.23",
+]
+
+[project.optional-dependencies]
+ai = [
+    "transformers>=4.45",
+    "diffusers>=0.32",
+    "accelerate>=1.0",
+    "safetensors>=0.4",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+super-compressor = "super_compressor.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["super_compressor*"]
+
+[tool.setuptools.package-data]
+super_compressor = ["static/*.html"]

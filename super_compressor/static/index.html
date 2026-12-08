@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super-Compressor 99×</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131823;
+      --panel-2: #1a2130;
+      --border: #263044;
+      --text: #eef2f8;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 24px 20px 64px; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 14px; margin-bottom: 22px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+      display: grid; place-items: center; font-weight: 900; color: #05131c; font-size: 16px;
+    }
+    h1 { margin: 0; font-size: 21px; letter-spacing: -0.02em; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+    .tabs { display: flex; gap: 6px; background: var(--panel); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .tab {
+      background: transparent; border: none; color: var(--muted); padding: 8px 16px;
+      border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.15s;
+    }
+    .tab.active { background: var(--panel-2); color: var(--text); }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 18px;
+    }
+    .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; font-weight: 700; }
+
+    .top-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .btn {
+      background: var(--accent); color: #05131e; border: none; border-radius: 9px;
+      padding: 10px 16px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s;
+      display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-green { background: var(--green); color: #041a12; }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: #46587b; }
+
+    .mode-switch {
+      display: inline-flex; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--border);
+      margin-left: auto;
+    }
+    .mode-pill {
+      background: transparent; border: none; color: var(--muted); padding: 7px 13px;
+      border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .mode-pill.active { background: var(--green); color: #041a12; }
+
+    .folder-bar { display: flex; gap: 8px; flex: 1; min-width: 240px; }
+    .folder-input {
+      flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 9px; padding: 9px 12px; font-size: 13px; font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 22px 18px;
+      text-align: center; cursor: pointer; transition: 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--green); background: rgba(52, 211, 153, 0.05); }
+    .dropzone strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .dropzone span { font-size: 12px; color: var(--muted); }
+
+    .status-bar {
+      display: none; align-items: center; gap: 12px; padding: 14px 16px;
+      border-radius: 10px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 18px; font-size: 14px; font-weight: 500;
+    }
+    .status-bar.show { display: flex; }
+    .status-bar.error { background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
+    .spinner {
+      width: 18px; height: 18px; border: 2.5px solid rgba(56,189,248,0.25);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Goal Verification Banner */
+    .goal-banner {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-radius: 12px; margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(52,211,153,0.12), rgba(56,189,248,0.09));
+      border: 1px solid rgba(52,211,153,0.35);
+    }
+    .goal-badges { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .goal-chip {
+      padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 800;
+      background: rgba(52,211,153,0.2); color: var(--green); border: 1px solid rgba(52,211,153,0.45);
+    }
+    .goal-chip.info { background: rgba(56,189,248,0.18); color: var(--accent); border-color: rgba(56,189,248,0.4); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 25px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+    .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .green { color: var(--green); }
+    .accent { color: var(--accent); }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      font-size: 12px; padding: 4px 10px; border-radius: 99px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    }
+
+    .workbench { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr); gap: 18px; align-items: start; }
+    @media (max-width: 920px) { .workbench { grid-template-columns: 1fr; } }
+
+    .viewer-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;
+    }
+    .viewer-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #05131e; border-color: var(--accent); }
+    .chip.xray.active { background: var(--amber); color: #1b1200; border-color: var(--amber); }
+
+    .compare-stage {
+      position: relative; width: 100%; height: 480px; background: #07090e;
+      border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+      user-select: none; touch-action: none; cursor: ew-resize;
+    }
+    .compare-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    .compare-after-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .compare-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 12px rgba(0,0,0,0.9); pointer-events: none; }
+    .compare-handle {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #0b0e14;
+      display: grid; place-items: center; font-weight: 900; font-size: 14px;
+      box-shadow: 0 3px 14px rgba(0,0,0,0.6);
+    }
+    .badge-left, .badge-right {
+      position: absolute; top: 12px; padding: 5px 10px; border-radius: 7px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+      background: rgba(11, 14, 20, 0.78); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.14); pointer-events: none;
+    }
+    .badge-left { left: 12px; color: #e2e8f0; }
+    .badge-right { right: 12px; color: var(--green); }
+
+    .bitplane-panel { background: #07090e; border-radius: 12px; border: 1px solid var(--border); padding: 14px; }
+    .bitplane-explainer { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
+    .bitplane-explainer strong { color: var(--amber); }
+    .bp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 650px) { .bp-grid { grid-template-columns: repeat(2, 1fr); } }
+    .bp-card { background: var(--panel); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+    .bp-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; image-rendering: pixelated; }
+    .bp-info { padding: 7px 8px; font-size: 11px; }
+    .bp-head { display: flex; justify-content: space-between; font-weight: 700; }
+    .bp-bar { height: 5px; background: #1f293d; border-radius: 99px; margin: 5px 0 3px; overflow: hidden; }
+    .bp-fill { height: 100%; border-radius: 99px; }
+
+    .filmstrip { display: flex; gap: 10px; overflow-x: auto; padding: 12px 2px 4px; margin-top: 8px; }
+    .thumb-item {
+      flex: 0 0 110px; background: var(--panel-2); border: 2px solid var(--border);
+      border-radius: 10px; overflow: hidden; cursor: pointer; transition: 0.15s;
+    }
+    .thumb-item:hover { border-color: #4b5d82; }
+    .thumb-item.active { border-color: var(--green); }
+    .thumb-item img { width: 100%; height: 74px; object-fit: cover; display: block; background: #000; }
+    .thumb-meta { padding: 5px 6px; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .thumb-meta strong { display: block; color: var(--text); font-size: 11px; }
+
+    .inspector { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .palette { display: flex; gap: 6px; margin: 8px 0 12px; }
+    .swatch { width: 24px; height: 24px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); }
+    .kv { display: flex; justify-content: space-between; font-size: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .kv span:first-child { color: var(--muted); }
+    pre.json-box {
+      margin: 12px 0 0; padding: 12px; border-radius: 9px; background: #090c12;
+      border: 1px solid var(--border); color: #93c5fd; font-size: 11px;
+      max-height: 290px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">99×</div>
+        <div>
+          <h1>Super-Compressor 99×</h1>
+          <p class="subtitle">≥99% smaller than raw pixels (100×) · ≥99% visual match (MS-SSIM) · Single <code>.scmp</code> archive</p>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tab-compress" onclick="switchTab('compress')">Compress → .scmp</button>
+        <button class="tab" id="tab-decompress" onclick="switchTab('decompress')">Decompress .scmp → Photos</button>
+      </div>
+    </header>
+
+    <!-- COMPRESS PANEL -->
+    <section id="panel-compress" class="card">
+      <div class="top-bar" id="preset-buttons">
+        <button class="btn btn-ghost" onclick="runDemo()">Dictionary Demo (12 mixed photos)</button>
+        <div class="folder-bar">
+          <input id="folder-path" class="folder-input" placeholder="/path/to/any/photo/folder" />
+          <button class="btn btn-ghost" onclick="runFolderInput()">Compress Folder</button>
+        </div>
+        <div class="mode-switch" title="Switch between flagship 99x and 100% Bit-Exact Lossless">
+          <button class="mode-pill active" id="pill-scmp99" onclick="setMode('scmp99')">99× Visual (100× Raw)</button>
+          <button class="mode-pill" id="pill-lossless" onclick="setMode('lossless')">Bit-Exact Lossless</button>
+        </div>
+      </div>
+
+      <div class="dropzone" id="photo-dropzone" onclick="document.getElementById('photo-file-input').click()">
+        <strong>Drop photos here (or click to browse)</strong>
+        <span>Psychovisual AV1 + Personal Dictionary + Global Water-Filling automatically hits ≥99% smaller than raw &amp; ≥99% visual match</span>
+        <input id="photo-file-input" type="file" multiple accept="image/*,.heic,.HEIC" class="hidden" />
+      </div>
+    </section>
+
+    <!-- DECOMPRESS PANEL -->
+    <section id="panel-decompress" class="card hidden">
+      <div class="section-title">Feed a Proprietary .scmp File Back Into the System</div>
+      <div class="dropzone" id="scmp-dropzone" onclick="document.getElementById('scmp-file-input').click()">
+        <strong>Drop a <code>.scmp</code> archive here (or click to browse)</strong>
+        <span>Deterministically reconstructs every full-resolution photo out of the single compressed archive</span>
+        <input id="scmp-file-input" type="file" accept=".scmp" class="hidden" />
+      </div>
+    </section>
+
+    <div class="status-bar" id="status-bar">
+      <div class="spinner" id="status-spinner"></div>
+      <span id="status-text">Optimizing bit allocation across your photo library...</span>
+    </div>
+
+    <!-- RESULTS WORKBENCH -->
+    <section id="results" class="hidden">
+      <div class="card">
+        <div class="goal-banner">
+          <div>
+            <div id="res-source-label" style="font-size:14px; font-weight:700; margin-bottom:6px;"></div>
+            <div class="goal-badges" id="goal-badges"></div>
+          </div>
+          <a id="download-scmp-btn" class="btn btn-green" href="#" download>Download .scmp File</a>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="stat-label">Raw Uncompressed Pixels</div>
+            <div class="stat-val" id="stat-raw">—</div>
+            <div class="stat-sub" id="stat-orig">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">.scmp Archive Size</div>
+            <div class="stat-val accent" id="stat-scmp">—</div>
+            <div class="stat-sub" id="stat-dict">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Compression vs Raw</div>
+            <div class="stat-val green" id="stat-saved-raw">—</div>
+            <div class="stat-sub" id="stat-saved-src">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Visual Match (MS-SSIM)</div>
+            <div class="stat-val green" id="stat-match">—</div>
+            <div class="stat-sub" id="stat-time">—</div>
+          </div>
+        </div>
+
+        <div class="pills" id="router-pills"></div>
+      </div>
+
+      <div class="card">
+        <div class="workbench">
+          <div>
+            <div class="viewer-header">
+              <div>
+                <strong id="cur-photo-name" style="font-size:15px;">Photo</strong>
+                <span id="cur-photo-dims" style="color:var(--muted); font-size:12px; margin-left:8px;"></span>
+              </div>
+              <div class="viewer-controls">
+                <button class="chip active" id="view-crop" onclick="setViewMode('crop')">1:1 Pixel Zoom</button>
+                <button class="chip" id="view-full" onclick="setViewMode('full')">Fit Full Photo</button>
+                <button class="chip xray" id="view-xray" onclick="setViewMode('xray')">Bit-Plane X-Ray</button>
+              </div>
+            </div>
+
+            <div class="compare-stage" id="compare-stage">
+              <img class="compare-img" id="img-orig" alt="Original" />
+              <div class="compare-after-wrap" id="after-wrap">
+                <img class="compare-img" id="img-rec" alt="Reconstructed" />
+              </div>
+              <div class="compare-divider" id="compare-divider">
+                <div class="compare-handle">↔</div>
+              </div>
+              <div class="badge-left" id="badge-left">ORIGINAL</div>
+              <div class="badge-right" id="badge-right">RECONSTRUCTED (.scmp)</div>
+            </div>
+
+            <div class="bitplane-panel hidden" id="bitplane-panel">
+              <p class="bitplane-explainer">
+                <strong>Bit-Plane X-Ray (Bits 7 → 0):</strong> On real camera photos, <strong>Bits 0–1 are random camera static</strong> (0% compressible in pixel space).
+                <strong>Super-Compressor 99×</strong> discards only invisible sensor noise &amp; optimizes every bit for human structural perception (MS-SSIM ≥ 99%).
+              </p>
+              <div class="bp-grid" id="bp-grid"></div>
+            </div>
+
+            <div class="filmstrip" id="filmstrip"></div>
+          </div>
+
+          <div class="inspector">
+            <div class="section-title">Inside the .scmp Representation</div>
+            <div class="palette" id="cur-palette"></div>
+            <div class="kv"><span>Codec / Strategy</span><strong id="cur-strat">—</strong></div>
+            <div class="kv"><span>Raw Pixels</span><strong id="cur-raw-size">—</strong></div>
+            <div class="kv"><span>Original File</span><strong id="cur-orig-size">—</strong></div>
+            <div class="kv"><span>Stored in .scmp</span><strong class="accent" id="cur-stored-size">—</strong></div>
+            <div class="kv"><span>Visual Match</span><strong class="green" id="cur-match">—</strong></div>
+            <pre class="json-box" id="cur-json"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentMode = "scmp99";
+    let currentSession = null;
+    let currentPhotoIdx = 0;
+    let viewMode = "crop"; // default straight to 1:1 Pixel Zoom so you see sharpness immediately!
+    let sliderPct = 50;
+    let lastSourceAction = null;
+
+    function fmtBytes(b) {
+      if (b === null || b === undefined) return "—";
+      if (b >= 1e6) return (b / 1e6).toFixed(2) + " MB";
+      if (b >= 1e3) return (b / 1e3).toFixed(1) + " KB";
+      return b + " B";
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tab-compress").classList.toggle("active", tab === "compress");
+      document.getElementById("tab-decompress").classList.toggle("active", tab === "decompress");
+      document.getElementById("panel-compress").classList.toggle("hidden", tab !== "compress");
+      document.getElementById("panel-decompress").classList.toggle("hidden", tab !== "decompress");
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("pill-scmp99").classList.toggle("active", mode === "scmp99");
+      document.getElementById("pill-lossless").classList.toggle("active", mode === "lossless");
+      if (lastSourceAction) lastSourceAction();
+    }
+
+    function showStatus(msg, isError = false) {
+      const bar = document.getElementById("status-bar");
+      bar.classList.add("show");
+      bar.classList.toggle("error", isError);
+      document.getElementById("status-spinner").style.display = isError ? "none" : "block";
+      document.getElementById("status-text").textContent = msg;
+    }
+    function hideStatus() { document.getElementById("status-bar").classList.remove("show"); }
+
+    async function postJSON(url, payload) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    async function runDemo() {
+      lastSourceAction = runDemo;
+      showStatus(`Running Super-Compressor (${currentMode}) on 12-photo Dictionary Demo...`);
+      try {
+        const data = await postJSON("/api/compress/demo", { mode: currentMode });
+        hideStatus();
+        renderSession(data);
+      } catch (e) { showStatus(e.message, true); }
+    }
+
+    async function runFolder(folderPath) {
+      lastSourceAction = () => runFolder(folderPath);
+      document.getElementById("folder-path").value = folderPath;
+      showStatus(`Optimizing ${folderPath} with Global Water-Filling (${currentMode})...`);
+      try {
+        const data = await postJSON("/api/compress/folder", { folder: folderPath, mode: currentMode });
+        hideStatus();
+        renderSession(data);
+      } catch (e) { showStatus(e.message, true); }
+    }
+
+    function runFolderInput() {
+      const p = document.getElementById("folder-path").value.trim();
+      if (!p) return showStatus("Enter a folder path first.", true);
+      runFolder(p);
+    }
+
+    function fileToB64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoFiles(fileList) {
+      const files = Array.from(fileList);
+      if (!files.length) return;
+      showStatus(`Reading ${files.length} photo(s)...`);
+      const encoded = [];
+      for (const f of files) encoded.push({ name: f.name, data_b64: await fileToB64(f) });
+      const runUpload = async () => {
+        showStatus(`Optimizing ${encoded.length} photo(s) with Global Water-Filling (${currentMode})...`);
+        try {
+          const data = await postJSON("/api/compress/upload", { mode: currentMode, files: encoded });
+          hideStatus();
+          renderSession(data);
+        } catch (e) { showStatus(e.message, true); }
+      };
+      lastSourceAction = runUpload;
+      await runUpload();
+    }
+
+    async function handleScmpFile(file) {
+      if (!file) return;
+      showStatus(`Decompressing ${file.name} back into full-resolution photos...`);
+      try {
+        const b64 = await fileToB64(file);
+        const data = await postJSON("/api/decompress/scmp", { name: file.name, data_b64: b64 });
+        hideStatus();
+        renderSession(data);
+      } catch (e) { showStatus(e.message, true); }
+    }
+
+    function renderSession(sess) {
+      currentSession = sess;
+      currentPhotoIdx = 0;
+      document.getElementById("results").classList.remove("hidden");
+
+      document.getElementById("res-source-label").textContent = `${sess.source_label} · ${sess.photo_count} photos`;
+      const dl = document.getElementById("download-scmp-btn");
+      dl.href = `/api/session/${sess.session_id}/archive.scmp`;
+      dl.download = sess.archive_name;
+      dl.textContent = `Download ${sess.archive_name} (${fmtBytes(sess.archive_bytes)})`;
+
+      // Goal Verification Chips
+      const gb = document.getElementById("goal-badges");
+      gb.innerHTML = "";
+      const c1 = document.createElement("span");
+      c1.className = "goal-chip";
+      c1.textContent = `${sess.reduction_vs_raw_pct >= 99 ? "✓" : "•"} ${sess.reduction_vs_raw_pct}% smaller than raw (${sess.ratio_vs_raw}×)`;
+      gb.appendChild(c1);
+
+      if (sess.avg_ms_ssim !== null) {
+        const msPct = (sess.avg_ms_ssim * 100).toFixed(2);
+        const c2 = document.createElement("span");
+        c2.className = "goal-chip";
+        c2.textContent = `${sess.avg_ms_ssim >= 0.99 ? "✓" : "•"} ${msPct}% visual match (MS-SSIM)`;
+        gb.appendChild(c2);
+      }
+      const c3 = document.createElement("span");
+      c3.className = "goal-chip info";
+      c3.textContent = `${sess.reduction_vs_source_pct}% smaller than iPhone files`;
+      gb.appendChild(c3);
+
+      document.getElementById("stat-raw").textContent = fmtBytes(sess.raw_bytes);
+      document.getElementById("stat-orig").textContent = `Original files on disk: ${fmtBytes(sess.source_bytes)}`;
+      document.getElementById("stat-scmp").textContent = fmtBytes(sess.archive_bytes);
+      document.getElementById("stat-dict").textContent = `${sess.dictionary_count} dictionary anchors`;
+      document.getElementById("stat-saved-raw").textContent = `${sess.reduction_vs_raw_pct}% (${sess.ratio_vs_raw}×)`;
+      document.getElementById("stat-saved-src").textContent = `${sess.reduction_vs_source_pct}% smaller than original JPG/PNG`;
+
+      if (sess.type === "decompressed") {
+        document.getElementById("stat-match").textContent = "Decoded";
+        document.getElementById("stat-time").textContent = `Reconstructed in ${sess.decode_sec}s`;
+      } else if (sess.exact_count === sess.photo_count) {
+        document.getElementById("stat-match").textContent = "100.0% Exact";
+        document.getElementById("stat-time").textContent = `Bit-for-bit identical · ${sess.encode_sec}s`;
+      } else {
+        document.getElementById("stat-match").textContent = `${(sess.avg_ms_ssim * 100).toFixed(2)}%`;
+        document.getElementById("stat-time").textContent = `Min ${(sess.min_ms_ssim * 100).toFixed(2)}% · ${sess.avg_psnr} dB · ${sess.encode_sec}s`;
+      }
+
+      const pills = document.getElementById("router-pills");
+      pills.innerHTML = "";
+      const labels = {
+        "exact_ref": "Exact Duplicate (0 B)",
+        "burst_warp": "Sub-Pixel Burst Warp",
+        "relight_grid": "Day/Night Relight Grid",
+        "anchor:avif_ssim": "Psychovisual AV1 (SSIM+QM)",
+        "anchor:avif_iq": "Psychovisual AV1 (Fine Texture IQ)",
+        "anchor:jxl_dct_ll": "JXL Bit-Exact JPEG DCT",
+        "anchor:jxl_px_ll": "JXL Bit-Exact Pixels",
+      };
+      for (const [k, v] of Object.entries(sess.strategy_counts || {})) {
+        const span = document.createElement("span");
+        span.className = "pill";
+        span.textContent = `${labels[k] || k}: ${v}`;
+        pills.appendChild(span);
+      }
+
+      const strip = document.getElementById("filmstrip");
+      strip.innerHTML = "";
+      sess.photos.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = "thumb-item" + (i === 0 ? " active" : "");
+        div.onclick = () => selectPhoto(i);
+        const msStr = p.ms_ssim ? `${(p.ms_ssim * 100).toFixed(1)}%` : "ok";
+        div.innerHTML = `
+          <img src="/api/session/${sess.session_id}/img/${i}/thumb" loading="lazy" />
+          <div class="thumb-meta">
+            <strong>${p.name}</strong>
+            ${fmtBytes(p.stored_bytes)} · ${msStr}
+          </div>`;
+        strip.appendChild(div);
+      });
+
+      selectPhoto(0);
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById("view-full").classList.toggle("active", mode === "full");
+      document.getElementById("view-crop").classList.toggle("active", mode === "crop");
+      document.getElementById("view-xray").classList.toggle("active", mode === "xray");
+      document.getElementById("compare-stage").classList.toggle("hidden", mode === "xray");
+      document.getElementById("bitplane-panel").classList.toggle("hidden", mode !== "xray");
+      if (mode === "xray") loadBitplanes();
+      else updateViewerImages();
+    }
+
+    async function loadBitplanes() {
+      if (!currentSession) return;
+      const grid = document.getElementById("bp-grid");
+      grid.innerHTML = "<div style='grid-column:1/-1; color:var(--muted); padding:20px; text-align:center;'>Scanning all 8 bit-planes...</div>";
+      try {
+        const sid = currentSession.session_id;
+        const res = await fetch(`/api/session/${sid}/bitplanes/${currentPhotoIdx}`);
+        const data = await res.json();
+        grid.innerHTML = "";
+        for (const bp of data.planes) {
+          const color = bp.compress_pct > 70 ? "#34d399" : (bp.compress_pct > 25 ? "#fbbf24" : "#f87171");
+          const card = document.createElement("div");
+          card.className = "bp-card";
+          card.innerHTML = `
+            <img src="/api/session/${sid}/bpimg/${currentPhotoIdx}/${bp.bit}" />
+            <div class="bp-info">
+              <div class="bp-head"><span>Bit ${bp.bit} (±${bp.weight})</span><span style="color:${color}">${bp.compress_pct}%</span></div>
+              <div class="bp-bar"><div class="bp-fill" style="width:${Math.max(2, bp.compress_pct)}%; background:${color};"></div></div>
+              <div style="color:var(--muted); font-size:10px;">${bp.label}</div>
+            </div>`;
+          grid.appendChild(card);
+        }
+      } catch (e) { grid.innerHTML = `<div style='color:#f87171'>${e.message}</div>`; }
+    }
+
+    function selectPhoto(idx) {
+      currentPhotoIdx = idx;
+      document.querySelectorAll(".thumb-item").forEach((el, i) => el.classList.toggle("active", i === idx));
+      const p = currentSession.photos[idx];
+      document.getElementById("cur-photo-name").textContent = p.name;
+      document.getElementById("cur-photo-dims").textContent = `${p.width} × ${p.height}`;
+      document.getElementById("cur-strat").textContent = p.codec_detail || p.strategy;
+      document.getElementById("cur-raw-size").textContent = fmtBytes(p.raw_bytes);
+      document.getElementById("cur-orig-size").textContent = fmtBytes(p.orig_bytes);
+      document.getElementById("cur-stored-size").textContent = `${fmtBytes(p.stored_bytes)} (${(100*(1-p.stored_bytes/Math.max(1,p.raw_bytes))).toFixed(2)}% raw)`;
+      document.getElementById("cur-match").textContent = p.exact
+        ? "100.0% Bit-Exact"
+        : (p.ms_ssim ? `${(p.ms_ssim * 100).toFixed(2)}% MS-SSIM (${p.psnr} dB)` : "Reconstructed from .scmp");
+
+      const pal = document.getElementById("cur-palette");
+      pal.innerHTML = "";
+      (p.palette || []).forEach(hex => {
+        const s = document.createElement("div");
+        s.className = "swatch";
+        s.style.background = hex;
+        pal.appendChild(s);
+      });
+
+      document.getElementById("cur-json").textContent = JSON.stringify(p.representation_json, null, 2);
+      if (viewMode === "xray") loadBitplanes();
+      else updateViewerImages();
+    }
+
+    function updateViewerImages() {
+      if (!currentSession) return;
+      const sid = currentSession.session_id;
+      const isDecompOnly = currentSession.type === "decompressed";
+      const origKind = viewMode === "crop" ? "orig_crop" : "orig";
+      const recKind = viewMode === "crop" ? "rec_crop" : "rec";
+
+      const imgOrig = document.getElementById("img-orig");
+      const imgRec = document.getElementById("img-rec");
+      const divider = document.getElementById("compare-divider");
+      const bLeft = document.getElementById("badge-left");
+
+      imgRec.src = `/api/session/${sid}/img/${currentPhotoIdx}/${recKind}`;
+      if (isDecompOnly) {
+        imgOrig.src = imgRec.src;
+        divider.style.display = "none";
+        bLeft.style.display = "none";
+        setSlider(0);
+      } else {
+        imgOrig.src = `/api/session/${sid}/img/${currentPhotoIdx}/${origKind}`;
+        divider.style.display = "block";
+        bLeft.style.display = "block";
+        setSlider(sliderPct);
+      }
+    }
+
+    function setSlider(pct) {
+      sliderPct = Math.max(0, Math.min(100, pct));
+      document.getElementById("after-wrap").style.clipPath = `inset(0 0 0 ${sliderPct}%)`;
+      document.getElementById("compare-divider").style.left = `${sliderPct}%`;
+    }
+
+    const stage = document.getElementById("compare-stage");
+    let dragging = false;
+    function updateDrag(clientX) {
+      const rect = stage.getBoundingClientRect();
+      setSlider(((clientX - rect.left) / rect.width) * 100);
+    }
+    stage.addEventListener("pointerdown", e => { dragging = true; stage.setPointerCapture(e.pointerId); updateDrag(e.clientX); });
+    stage.addEventListener("pointermove", e => { if (dragging) updateDrag(e.clientX); });
+    stage.addEventListener("pointerup", () => { dragging = false; });
+
+    function wireDrop(el, inputEl, cb) {
+      inputEl.addEventListener("change", e => cb(e.target.files));
+      el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("dragover"); });
+      el.addEventListener("dragleave", () => el.classList.remove("dragover"));
+      el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("dragover"); cb(e.dataTransfer.files); });
+    }
+    wireDrop(document.getElementById("photo-dropzone"), document.getElementById("photo-file-input"), handlePhotoFiles);
+    wireDrop(document.getElementById("scmp-dropzone"), document.getElementById("scmp-file-input"), fs => handleScmpFile(fs[0]));
+
+    async function init() {
+      try {
+        const res = await fetch("/api/presets");
+        const data = await res.json();
+        const row = document.getElementById("preset-buttons");
+        for (const p of (data.presets || [])) {
+          const btn = document.createElement("button");
+          btn.className = "btn btn-green";
+          btn.textContent = `Compress ${p.label}`;
+          btn.onclick = () => runFolder(p.folder);
+          row.insertBefore(btn, row.firstChild);
+          document.getElementById("folder-path").value = p.folder;
+        }
+      } catch (_) {}
+      runDemo();
+    }
+    init();
+  </script>
+</body>
+</html>
