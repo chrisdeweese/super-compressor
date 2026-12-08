@@ -8,6 +8,7 @@ version = "1.0.0"
 description = "Corpus-level photo library compressor with psychovisual AV1 water-filling, JPEG-XL lossless transcoding, personal dictionary routing, and an interactive web playground."
 readme = "README.md"
 license = { text = "MIT" }
+authors = [{ name = "Chris DeWeese" }]
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=2.0",
@@ -33,6 +34,9 @@ dev = [
 
 [project.scripts]
 super-compressor = "super_compressor.cli:main"
+
+[project.urls]
+Homepage = "https://chrislaunches.com"
 
 [tool.setuptools.packages.find]
 include = ["super_compressor*"]
