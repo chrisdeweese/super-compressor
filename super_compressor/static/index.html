@@ -1,687 +1,582 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Super-Compressor 99×</title>
-  <style>
-    :root {
-      --bg: #0b0e14;
-      --panel: #131823;
-      --panel-2: #1a2130;
-      --border: #263044;
-      --text: #eef2f8;
-      --muted: #8b9bb4;
-      --accent: #38bdf8;
-      --green: #34d399;
-      --amber: #fbbf24;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-    }
-    .wrap { max-width: 1260px; margin: 0 auto; padding: 24px 20px 64px; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Super-Compressor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6.5' y='6.5' width='19' height='19' rx='3.5' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
+<style>
+  /* A small slice of juice, Chris's design system: monochrome, and anything you can press sits on a ledge. */
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fff, #0a0a0a); --surface: light-dark(#f5f5f5, #161616); --surface-2: light-dark(#ebebeb, #222);
+    --border: light-dark(#e5e5e5, #262626); --border-strong: light-dark(#c8c8c8, #3a3a3a);
+    --text: light-dark(#0a0a0a, #fafafa); --text-2: light-dark(#5c5c5c, #a3a3a3); --text-3: light-dark(#757575, #7a7a7a);
+    --danger: light-dark(#d92d20, #ff6369); --reward: #ffc61a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --ledge: 4px; --dur: 150ms; --spring: 400ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  @media (prefers-reduced-motion: reduce) { :root { --dur: 0ms; --spring: 0ms; } }
+  *, ::before, ::after { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+  h1 { font-size: clamp(28px, 6vw, 40px); font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; }
+  img, svg { display: block; max-width: 100%; }
+  button, input { font: inherit; color: inherit; }
+  a { color: inherit; text-underline-offset: 0.2em; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  code, pre { font-family: var(--mono); font-size: 0.875em; }
+  :not(pre) > code { padding: 0.15em 0.4em; background: var(--surface-2); border-radius: 8px; white-space: nowrap; }
+  pre { padding: 16px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; line-height: 1.6; }
+  .i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-    header {
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 14px; margin-bottom: 22px;
-      padding-bottom: 18px; border-bottom: 1px solid var(--border);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 42px; height: 42px; border-radius: 11px;
-      background: linear-gradient(135deg, #34d399, #38bdf8);
-      display: grid; place-items: center; font-weight: 900; color: #05131c; font-size: 16px;
-    }
-    h1 { margin: 0; font-size: 21px; letter-spacing: -0.02em; }
-    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .container { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: clamp(16px, 4vw, 32px); }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min, 240px)), 1fr)); }
+  .wrap { flex-wrap: wrap; } .between { justify-content: space-between; } .grow { flex: 1; min-width: 0; }
+  .gap-1 { gap: 4px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-4 { gap: 16px; } .gap-6 { gap: 24px; } .gap-8 { gap: 32px; } .gap-12 { gap: 48px; }
+  .t-xs { font-size: 12px; } .t-sm { font-size: 14px; } .t-md { font-size: 16px; } .t-lg { font-size: 20px; }
+  .t-xl { font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; }
+  .muted { color: var(--text-2); } .danger { color: var(--danger); }
+  .label { font: 500 12px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scroll-x { overflow-x: auto; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .topbar { display: flex; align-items: center; gap: 12px; min-height: 56px; padding-block: 8px; }
+  .wordmark { font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: -0.05em; white-space: nowrap; }
 
-    .tabs { display: flex; gap: 6px; background: var(--panel); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
-    .tab {
-      background: transparent; border: none; color: var(--muted); padding: 8px 16px;
-      border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.15s;
-    }
-    .tab.active { background: var(--panel-2); color: var(--text); }
+  .btn, .option, button.card { --edge: var(--border-strong); box-shadow: 0 var(--ledge) 0 var(--edge); cursor: pointer; transition: translate var(--spring), box-shadow var(--spring), background var(--dur), border-color var(--dur); }
+  @media (hover: hover) { .btn:hover, .option:hover, button.card:hover { translate: 0 -1px; box-shadow: 0 calc(var(--ledge) + 1px) 0 var(--edge); } }
+  .btn:active, .option:active, button.card:active, .option:has(:checked) { translate: 0 var(--ledge); box-shadow: 0 0 0 var(--edge); }
+  .btn {
+    --edge: color-mix(in oklab, var(--text), var(--bg) 50%);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; height: 40px; padding: 0 18px;
+    background: var(--text); color: var(--bg); border: 1px solid transparent; border-radius: 999px;
+    font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; user-select: none;
+  }
+  .btn.secondary { --edge: var(--border-strong); background: transparent; color: var(--text); border-color: var(--border-strong); }
+  .btn.secondary:hover { background: var(--surface-2); }
+  .btn.sm { --ledge: 2px; height: 32px; padding: 0 14px; }
 
-    .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 20px; margin-bottom: 18px;
-    }
-    .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; font-weight: 700; }
+  .option { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--border-strong); border-radius: 16px; }
+  .option:has(:checked) { border-color: var(--text); background: var(--surface); }
+  .check { appearance: none; display: grid; place-content: center; flex: none; width: 20px; height: 20px; border: 1px solid var(--border-strong); border-radius: 50%; cursor: pointer; }
+  .check::before { content: ""; width: 8px; height: 8px; background: var(--bg); border-radius: 50%; scale: 0; transition: scale var(--spring); }
+  .check:checked { background: var(--text); border-color: var(--text); }
+  .check:checked::before { scale: 1; }
+  :is(.segmented > label, .option):has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
 
-    .top-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
-    .btn {
-      background: var(--accent); color: #05131e; border: none; border-radius: 9px;
-      padding: 10px 16px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s;
-      display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
-    }
-    .btn:hover { filter: brightness(1.08); }
-    .btn-green { background: var(--green); color: #041a12; }
-    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-ghost:hover { border-color: #46587b; }
+  .field { display: grid; gap: 8px; font-size: 14px; }
+  .field > label { font-weight: 500; }
+  .field > small { color: var(--danger); }
+  .input { display: block; width: 100%; height: 48px; padding: 0 16px; background: transparent; border: 1px solid var(--border-strong); border-radius: 16px; font-size: 16px; }
+  .input::placeholder { color: var(--text-3); }
+  .input[aria-invalid="true"] { border-color: var(--danger); }
 
-    .mode-switch {
-      display: inline-flex; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--border);
-      margin-left: auto;
-    }
-    .mode-pill {
-      background: transparent; border: none; color: var(--muted); padding: 7px 13px;
-      border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.15s;
-    }
-    .mode-pill.active { background: var(--green); color: #041a12; }
+  .segmented { display: inline-flex; flex: none; padding: 4px; border: 1px solid var(--border); border-radius: 999px; }
+  .segmented > label { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; color: var(--text-2); border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background var(--dur), color var(--dur); }
+  .segmented > label:hover { color: var(--text); }
+  .segmented > label:has(:checked) { background: var(--text); color: var(--bg); }
 
-    .folder-bar { display: flex; gap: 8px; flex: 1; min-width: 240px; }
-    .folder-input {
-      flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      border-radius: 9px; padding: 9px 12px; font-size: 13px; font-family: ui-monospace, SFMono-Regular, monospace;
-    }
+  .card { padding: 24px; border: 1px solid var(--border); border-radius: 16px; color: inherit; }
+  button.card { background: none; border-color: var(--border-strong); font: inherit; text-align: left; }
+  .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; background: var(--surface-2); border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .rows > * { padding-block: 16px; }
+  .rows > * + * { border-top: 1px solid var(--border); }
+  .disclosure { border-bottom: 1px solid var(--border); }
+  .disclosure > summary { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; font-weight: 500; cursor: pointer; list-style: none; }
+  .disclosure > summary::-webkit-details-marker { display: none; }
+  .disclosure > summary::after { content: "+"; color: var(--text-2); font-size: 20px; line-height: 1; transition: rotate var(--spring); }
+  .disclosure[open] > summary::after { rotate: 45deg; }
+  .disclosure > pre { margin-bottom: 16px; }
 
-    .dropzone {
-      border: 2px dashed var(--border); border-radius: 12px; padding: 22px 18px;
-      text-align: center; cursor: pointer; transition: 0.15s;
-    }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--green); background: rgba(52, 211, 153, 0.05); }
-    .dropzone strong { display: block; font-size: 14px; margin-bottom: 4px; }
-    .dropzone span { font-size: 12px; color: var(--muted); }
+  progress, meter { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 8px; overflow: hidden; background: var(--surface-2); color: var(--text); border: 0; border-radius: 999px; }
+  progress::-webkit-progress-bar { background: none; }
+  progress::-webkit-progress-value { background: currentColor; border-radius: 999px; transition: width var(--spring); }
+  progress::-moz-progress-bar { background: currentColor; border-radius: 999px; }
+  progress[value="100"] { color: var(--reward); } /* gold only when a target is actually hit */
+  meter::-webkit-meter-inner-element { display: block; }
+  meter::-webkit-meter-bar { height: 8px; background: none; border: 0; border-radius: 0; }
+  meter::-webkit-meter-optimum-value, meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value { background: var(--text); border-radius: 999px; }
+  meter::-moz-meter-bar { background: var(--text); border-radius: 999px; }
 
-    .status-bar {
-      display: none; align-items: center; gap: 12px; padding: 14px 16px;
-      border-radius: 10px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35);
-      margin-bottom: 18px; font-size: 14px; font-weight: 500;
-    }
-    .status-bar.show { display: flex; }
-    .status-bar.error { background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
-    .spinner {
-      width: 18px; height: 18px; border: 2.5px solid rgba(56,189,248,0.25);
-      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.75s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { display: inline-block; flex: none; width: 1em; height: 1em; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; }
+  .skeleton { min-height: 1em; background: var(--surface-2); color: transparent; border-radius: 8px; animation: pulse 1s ease-in-out infinite alternate; }
+  @keyframes spin { to { rotate: 1turn; } }
+  @keyframes pulse { to { opacity: 0.4; } }
+  .empty { display: grid; justify-items: center; gap: 12px; padding: 48px 16px; text-align: center; }
+  .empty > p { max-width: 40ch; color: var(--text-2); }
 
-    /* Goal Verification Banner */
-    .goal-banner {
-      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
-      padding: 14px 18px; border-radius: 12px; margin-bottom: 16px;
-      background: linear-gradient(135deg, rgba(52,211,153,0.12), rgba(56,189,248,0.09));
-      border: 1px solid rgba(52,211,153,0.35);
-    }
-    .goal-badges { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .goal-chip {
-      padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 800;
-      background: rgba(52,211,153,0.2); color: var(--green); border: 1px solid rgba(52,211,153,0.45);
-    }
-    .goal-chip.info { background: rgba(56,189,248,0.18); color: var(--accent); border-color: rgba(56,189,248,0.4); }
+  /* Page */
+  [hidden] { display: none !important; }
+  .studio { padding-block: 32px 64px; }
+  .intro { max-width: 52ch; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
-    .stat-label { font-size: 12px; color: var(--muted); }
-    .stat-val { font-size: 25px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
-    .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-    .green { color: var(--green); }
-    .accent { color: var(--accent); }
+  .intake { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .drop {
+    display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 232px; padding: 32px;
+    border: 1px dashed var(--border-strong); border-radius: 24px; text-align: center; cursor: pointer;
+    transition: background var(--dur), border-color var(--dur);
+  }
+  .drop:hover, .drop.over { background: var(--surface); border-color: var(--text); }
+  .drop:has(:focus-visible), .stage:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+  .drop > .i { width: 32px; height: 32px; margin-bottom: 8px; }
+  .drop > .btn { margin-top: 8px; }
+  .folder { align-items: end; }
+  #folder-help { display: none; }
+  .field:has([aria-invalid="true"]) #folder-help { display: block; }
 
-    .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .pill {
-      font-size: 12px; padding: 4px 10px; border-radius: 99px;
-      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-    }
+  .bench { display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .stage { --split: 50; position: relative; height: 520px; overflow: hidden; background: var(--surface); border-radius: 16px; }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .stage.crop img { object-fit: none; }
+  .stage .after { clip-path: inset(0 0 0 calc(var(--split) * 1%)); }
+  .stage .seam { position: absolute; inset-block: 0; left: calc(var(--split) * 1%); width: 4px; translate: -2px; background: var(--text); border-inline: 1px solid var(--bg); pointer-events: none; }
+  .stage .seam::after {
+    content: "↔"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center;
+    width: 40px; aspect-ratio: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: 50%;
+  }
+  .stage .badge { position: absolute; top: 12px; background: var(--bg); pointer-events: none; }
+  .stage .tag-l { left: 12px; } .stage .tag-r { right: 12px; }
+  .stage input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; }
+  .stage input::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 520px; }
+  .stage input::-moz-range-thumb { width: 1px; height: 520px; border: 0; }
+  .stage.single :is(.seam, .tag-l, input) { display: none; }
 
-    .workbench { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr); gap: 18px; align-items: start; }
-    @media (max-width: 920px) { .workbench { grid-template-columns: 1fr; } }
+  .strip { display: flex; gap: 12px; padding-bottom: 8px; }
+  .card.thumb { flex: 0 0 128px; display: grid; gap: 4px; padding: 8px; font-size: 12px; }
+  .thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--surface-2); }
+  .thumb[aria-current] { border-color: var(--text); background: var(--surface); }
+  .plane img { width: 100%; aspect-ratio: 1; object-fit: cover; image-rendering: pixelated; border-radius: 8px; background: var(--surface-2); }
+  .inspector pre { max-height: 360px; font-size: 12px; }
 
-    .viewer-header {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;
-    }
-    .viewer-controls { display: flex; gap: 6px; flex-wrap: wrap; }
-    .chip {
-      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
-      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .chip.active { background: var(--accent); color: #05131e; border-color: var(--accent); }
-    .chip.xray.active { background: var(--amber); color: #1b1200; border-color: var(--amber); }
-
-    .compare-stage {
-      position: relative; width: 100%; height: 480px; background: #07090e;
-      border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
-      user-select: none; touch-action: none; cursor: ew-resize;
-    }
-    .compare-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-    .compare-after-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-    .compare-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 12px rgba(0,0,0,0.9); pointer-events: none; }
-    .compare-handle {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #0b0e14;
-      display: grid; place-items: center; font-weight: 900; font-size: 14px;
-      box-shadow: 0 3px 14px rgba(0,0,0,0.6);
-    }
-    .badge-left, .badge-right {
-      position: absolute; top: 12px; padding: 5px 10px; border-radius: 7px;
-      font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
-      background: rgba(11, 14, 20, 0.78); backdrop-filter: blur(6px);
-      border: 1px solid rgba(255,255,255,0.14); pointer-events: none;
-    }
-    .badge-left { left: 12px; color: #e2e8f0; }
-    .badge-right { right: 12px; color: var(--green); }
-
-    .bitplane-panel { background: #07090e; border-radius: 12px; border: 1px solid var(--border); padding: 14px; }
-    .bitplane-explainer { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
-    .bitplane-explainer strong { color: var(--amber); }
-    .bp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    @media (max-width: 650px) { .bp-grid { grid-template-columns: repeat(2, 1fr); } }
-    .bp-card { background: var(--panel); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
-    .bp-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; image-rendering: pixelated; }
-    .bp-info { padding: 7px 8px; font-size: 11px; }
-    .bp-head { display: flex; justify-content: space-between; font-weight: 700; }
-    .bp-bar { height: 5px; background: #1f293d; border-radius: 99px; margin: 5px 0 3px; overflow: hidden; }
-    .bp-fill { height: 100%; border-radius: 99px; }
-
-    .filmstrip { display: flex; gap: 10px; overflow-x: auto; padding: 12px 2px 4px; margin-top: 8px; }
-    .thumb-item {
-      flex: 0 0 110px; background: var(--panel-2); border: 2px solid var(--border);
-      border-radius: 10px; overflow: hidden; cursor: pointer; transition: 0.15s;
-    }
-    .thumb-item:hover { border-color: #4b5d82; }
-    .thumb-item.active { border-color: var(--green); }
-    .thumb-item img { width: 100%; height: 74px; object-fit: cover; display: block; background: #000; }
-    .thumb-meta { padding: 5px 6px; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .thumb-meta strong { display: block; color: var(--text); font-size: 11px; }
-
-    .inspector { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .palette { display: flex; gap: 6px; margin: 8px 0 12px; }
-    .swatch { width: 24px; height: 24px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); }
-    .kv { display: flex; justify-content: space-between; font-size: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .kv span:first-child { color: var(--muted); }
-    pre.json-box {
-      margin: 12px 0 0; padding: 12px; border-radius: 9px; background: #090c12;
-      border: 1px solid var(--border); color: #93c5fd; font-size: 11px;
-      max-height: 290px; overflow: auto; white-space: pre-wrap; word-break: break-word;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .hidden { display: none !important; }
-  </style>
+  @media (max-width: 720px) {
+    .intake, .bench { grid-template-columns: minmax(0, 1fr); }
+    .drop { min-height: 180px; }
+    .stage { height: 360px; }
+  }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <div class="logo">99×</div>
-        <div>
-          <h1>Super-Compressor 99×</h1>
-          <p class="subtitle">≥99% smaller than raw pixels (100×) · ≥99% visual match (MS-SSIM) · Single <code>.scmp</code> archive</p>
-        </div>
-      </div>
-      <div class="tabs">
-        <button class="tab active" id="tab-compress" onclick="switchTab('compress')">Compress → .scmp</button>
-        <button class="tab" id="tab-decompress" onclick="switchTab('decompress')">Decompress .scmp → Photos</button>
-      </div>
-    </header>
 
-    <!-- COMPRESS PANEL -->
-    <section id="panel-compress" class="card">
-      <div class="top-bar" id="preset-buttons">
-        <button class="btn btn-ghost" onclick="runDemo()">Dictionary Demo (12 mixed photos)</button>
-        <div class="folder-bar">
-          <input id="folder-path" class="folder-input" placeholder="/path/to/any/photo/folder" />
-          <button class="btn btn-ghost" onclick="runFolderInput()">Compress Folder</button>
-        </div>
-        <div class="mode-switch" title="Switch between flagship 99x and 100% Bit-Exact Lossless">
-          <button class="mode-pill active" id="pill-scmp99" onclick="setMode('scmp99')">99× Visual (100× Raw)</button>
-          <button class="mode-pill" id="pill-lossless" onclick="setMode('lossless')">Bit-Exact Lossless</button>
-        </div>
-      </div>
+<header class="topbar container wrap">
+  <span class="wordmark" style="margin-right: auto">super-compressor</span>
+  <div class="segmented" role="radiogroup" aria-label="Direction">
+    <label><input type="radio" name="direction" value="compress" class="sr-only" checked> Compress</label>
+    <label><input type="radio" name="direction" value="decompress" class="sr-only"> Decompress</label>
+  </div>
+</header>
 
-      <div class="dropzone" id="photo-dropzone" onclick="document.getElementById('photo-file-input').click()">
-        <strong>Drop photos here (or click to browse)</strong>
-        <span>Psychovisual AV1 + Personal Dictionary + Global Water-Filling automatically hits ≥99% smaller than raw &amp; ≥99% visual match</span>
-        <input id="photo-file-input" type="file" multiple accept="image/*,.heic,.HEIC" class="hidden" />
-      </div>
-    </section>
+<main class="container studio stack gap-12">
 
-    <!-- DECOMPRESS PANEL -->
-    <section id="panel-decompress" class="card hidden">
-      <div class="section-title">Feed a Proprietary .scmp File Back Into the System</div>
-      <div class="dropzone" id="scmp-dropzone" onclick="document.getElementById('scmp-file-input').click()">
-        <strong>Drop a <code>.scmp</code> archive here (or click to browse)</strong>
-        <span>Deterministically reconstructs every full-resolution photo out of the single compressed archive</span>
-        <input id="scmp-file-input" type="file" accept=".scmp" class="hidden" />
-      </div>
-    </section>
-
-    <div class="status-bar" id="status-bar">
-      <div class="spinner" id="status-spinner"></div>
-      <span id="status-text">Optimizing bit allocation across your photo library...</span>
+  <section id="panel-compress" class="stack gap-6">
+    <div class="stack gap-3 intro">
+      <h1>Photos in. One file out.</h1>
+      <p class="muted">Drop photos and get one <code>.scmp</code> file back, checked against the originals. Everything runs on this machine.</p>
     </div>
 
-    <!-- RESULTS WORKBENCH -->
-    <section id="results" class="hidden">
-      <div class="card">
-        <div class="goal-banner">
-          <div>
-            <div id="res-source-label" style="font-size:14px; font-weight:700; margin-bottom:6px;"></div>
-            <div class="goal-badges" id="goal-badges"></div>
+    <div class="intake">
+      <label class="drop" id="photo-drop">
+        <input type="file" id="photo-input" class="sr-only" multiple accept="image/*,.heic,.HEIC">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg>
+        <strong>Drop photos here</strong>
+        <span class="t-sm muted">HEIC, JPEG, PNG or WebP</span>
+        <span class="btn secondary sm" aria-hidden="true">Choose photos</span>
+      </label>
+
+      <div class="stack gap-3" role="radiogroup" aria-labelledby="mode-title">
+        <h2 class="label" id="mode-title">Mode</h2>
+        <label class="option">
+          <input class="check" type="radio" name="mode" value="scmp99" checked>
+          <span class="grow">Visual<br><small class="muted">Aims for 99% smaller than raw pixels at 99% visual match.</small></span>
+        </label>
+        <label class="option">
+          <input class="check" type="radio" name="mode" value="lossless">
+          <span class="grow">Lossless<br><small class="muted">Every pixel identical to the original.</small></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="stack gap-4">
+      <form class="row folder" id="folder-form" style="max-width: 640px">
+        <div class="field grow">
+          <label for="folder">Or a folder on this machine</label>
+          <input class="input" id="folder" type="text" placeholder="~/Pictures/Lisbon" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="folder-help">
+          <small id="folder-help">Type the full path to a folder of photos.</small>
+        </div>
+        <button class="btn secondary" type="submit">Compress folder</button>
+      </form>
+      <div class="row wrap gap-3 t-sm" id="samples">
+        <button class="btn secondary sm" type="button" id="run-demo">Load the demo</button>
+        <span class="muted">12 sample photos: bursts, day and night pairs, a duplicate and 2 receipts.</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-decompress" class="stack gap-6" hidden>
+    <div class="stack gap-3 intro">
+      <h1>One file in. Every photo out.</h1>
+      <p class="muted">Drop a <code>.scmp</code> file and every photo in it is rebuilt at full size.</p>
+    </div>
+    <label class="drop" id="scmp-drop">
+      <input type="file" id="scmp-input" class="sr-only" accept=".scmp">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg>
+      <strong>Drop a .scmp file here</strong>
+      <span class="t-sm muted">Made by this studio or by <code>super-compressor encode</code></span>
+      <span class="btn secondary sm" aria-hidden="true">Choose file</span>
+    </label>
+  </section>
+
+  <section id="loading" class="stack gap-6" aria-busy="true" hidden>
+    <div class="row t-sm muted"><span class="spinner"></span><span id="loading-text">Compressing</span></div>
+    <div class="grid" style="--min: 180px">
+      <div class="card stack gap-2"><div class="skeleton t-xl" style="width: 60%">&nbsp;</div><div class="skeleton" style="width: 40%">&nbsp;</div></div>
+      <div class="card stack gap-2"><div class="skeleton t-xl" style="width: 60%">&nbsp;</div><div class="skeleton" style="width: 40%">&nbsp;</div></div>
+      <div class="card stack gap-2"><div class="skeleton t-xl" style="width: 60%">&nbsp;</div><div class="skeleton" style="width: 40%">&nbsp;</div></div>
+      <div class="card stack gap-2"><div class="skeleton t-xl" style="width: 60%">&nbsp;</div><div class="skeleton" style="width: 40%">&nbsp;</div></div>
+    </div>
+    <div class="skeleton" style="height: 360px">&nbsp;</div>
+  </section>
+
+  <section id="error" class="empty" role="alert" hidden>
+    <h2 class="t-lg">That run did not finish</h2>
+    <p id="error-text"></p>
+    <button class="btn secondary" type="button" id="retry"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg> Try again</button>
+  </section>
+
+  <section id="results" class="stack gap-8" hidden>
+    <header class="row wrap gap-4">
+      <h2 class="t-xl grow" id="res-title"></h2>
+      <a class="btn" id="download" href="#" download><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg> Download .scmp</a>
+    </header>
+
+    <div class="grid" style="--min: 150px" id="stats"></div>
+
+    <div class="grid" style="--min: 260px" id="targets">
+      <div class="stack gap-2" id="t-size-row">
+        <div class="row between t-sm"><span>99% smaller than raw</span><span class="muted" id="t-size-v"></span></div>
+        <progress id="t-size" max="100" value="0"></progress>
+      </div>
+      <div class="stack gap-2">
+        <div class="row between t-sm"><span id="t-match-name">99% visual match</span><span class="muted" id="t-match-v"></span></div>
+        <progress id="t-match" max="100" value="0"></progress>
+      </div>
+    </div>
+
+    <div class="bench">
+      <div class="stack gap-4">
+        <div class="row wrap gap-3">
+          <div class="grow" style="min-width: 0">
+            <h3 class="t-md truncate" id="photo-name"></h3>
+            <span class="label" id="photo-dims"></span>
           </div>
-          <a id="download-scmp-btn" class="btn btn-green" href="#" download>Download .scmp File</a>
+          <div class="segmented" role="radiogroup" aria-label="View">
+            <label><input type="radio" name="view" value="crop" class="sr-only" checked> 1:1</label>
+            <label><input type="radio" name="view" value="full" class="sr-only"> Whole photo</label>
+            <label><input type="radio" name="view" value="planes" class="sr-only"> Bit planes</label>
+          </div>
         </div>
 
-        <div class="stats-grid">
-          <div class="stat">
-            <div class="stat-label">Raw Uncompressed Pixels</div>
-            <div class="stat-val" id="stat-raw">—</div>
-            <div class="stat-sub" id="stat-orig">—</div>
-          </div>
-          <div class="stat">
-            <div class="stat-label">.scmp Archive Size</div>
-            <div class="stat-val accent" id="stat-scmp">—</div>
-            <div class="stat-sub" id="stat-dict">—</div>
-          </div>
-          <div class="stat">
-            <div class="stat-label">Compression vs Raw</div>
-            <div class="stat-val green" id="stat-saved-raw">—</div>
-            <div class="stat-sub" id="stat-saved-src">—</div>
-          </div>
-          <div class="stat">
-            <div class="stat-label">Visual Match (MS-SSIM)</div>
-            <div class="stat-val green" id="stat-match">—</div>
-            <div class="stat-sub" id="stat-time">—</div>
-          </div>
+        <div class="stage crop" id="stage">
+          <img id="img-orig" alt="Original">
+          <img id="img-rec" class="after" alt="Rebuilt from the .scmp file">
+          <i class="seam"></i>
+          <span class="badge tag-l">Original</span>
+          <span class="badge tag-r">.scmp</span>
+          <input type="range" id="split" min="0" max="100" step="0.1" value="50" aria-label="Split between the original and the .scmp version">
         </div>
 
-        <div class="pills" id="router-pills"></div>
+        <div class="stack gap-4" id="planes" hidden>
+          <p class="t-sm muted">Each square is one bit of the green channel. Bit 7 holds the shapes and bit 0 is mostly sensor noise. The bar shows how far each plane shrinks on its own.</p>
+          <div class="grid" style="--min: 140px" id="plane-grid"></div>
+        </div>
+
+        <div class="strip scroll-x" id="strip" role="list" aria-label="Photos in this file"></div>
       </div>
 
-      <div class="card">
-        <div class="workbench">
-          <div>
-            <div class="viewer-header">
-              <div>
-                <strong id="cur-photo-name" style="font-size:15px;">Photo</strong>
-                <span id="cur-photo-dims" style="color:var(--muted); font-size:12px; margin-left:8px;"></span>
-              </div>
-              <div class="viewer-controls">
-                <button class="chip active" id="view-crop" onclick="setViewMode('crop')">1:1 Pixel Zoom</button>
-                <button class="chip" id="view-full" onclick="setViewMode('full')">Fit Full Photo</button>
-                <button class="chip xray" id="view-xray" onclick="setViewMode('xray')">Bit-Plane X-Ray</button>
-              </div>
-            </div>
+      <aside class="stack gap-4 inspector" aria-labelledby="inspector-title">
+        <h3 class="label" id="inspector-title">This photo in the file</h3>
+        <div class="rows t-sm" id="facts"></div>
+        <details class="disclosure">
+          <summary>Manifest entry</summary>
+          <pre id="manifest"></pre>
+        </details>
+      </aside>
+    </div>
 
-            <div class="compare-stage" id="compare-stage">
-              <img class="compare-img" id="img-orig" alt="Original" />
-              <div class="compare-after-wrap" id="after-wrap">
-                <img class="compare-img" id="img-rec" alt="Reconstructed" />
-              </div>
-              <div class="compare-divider" id="compare-divider">
-                <div class="compare-handle">↔</div>
-              </div>
-              <div class="badge-left" id="badge-left">ORIGINAL</div>
-              <div class="badge-right" id="badge-right">RECONSTRUCTED (.scmp)</div>
-            </div>
-
-            <div class="bitplane-panel hidden" id="bitplane-panel">
-              <p class="bitplane-explainer">
-                <strong>Bit-Plane X-Ray (Bits 7 → 0):</strong> On real camera photos, <strong>Bits 0–1 are random camera static</strong> (0% compressible in pixel space).
-                <strong>Super-Compressor 99×</strong> discards only invisible sensor noise &amp; optimizes every bit for human structural perception (MS-SSIM ≥ 99%).
-              </p>
-              <div class="bp-grid" id="bp-grid"></div>
-            </div>
-
-            <div class="filmstrip" id="filmstrip"></div>
-          </div>
-
-          <div class="inspector">
-            <div class="section-title">Inside the .scmp Representation</div>
-            <div class="palette" id="cur-palette"></div>
-            <div class="kv"><span>Codec / Strategy</span><strong id="cur-strat">—</strong></div>
-            <div class="kv"><span>Raw Pixels</span><strong id="cur-raw-size">—</strong></div>
-            <div class="kv"><span>Original File</span><strong id="cur-orig-size">—</strong></div>
-            <div class="kv"><span>Stored in .scmp</span><strong class="accent" id="cur-stored-size">—</strong></div>
-            <div class="kv"><span>Visual Match</span><strong class="green" id="cur-match">—</strong></div>
-            <pre class="json-box" id="cur-json"></pre>
-          </div>
-        </div>
-      </div>
+    <section class="stack gap-4" aria-labelledby="routes-title">
+      <h3 class="t-md" id="routes-title">How each photo was stored</h3>
+      <div class="stack gap-3" id="routes"></div>
     </section>
+  </section>
+</main>
 
-    <footer style="text-align:center; margin-top:32px; padding-top:18px; border-top:1px solid var(--border); color:var(--muted); font-size:12px;">
-      Super-Compressor 99× · Built by <strong style="color:var(--text);">Chris DeWeese</strong> ·
-      <a href="https://chrislaunches.com" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none; font-weight:600;">chrislaunches.com</a>
-    </footer>
-  </div>
+<footer class="container" style="padding-block: 32px">
+  <p class="t-sm"><span class="muted">Made by</span> <a href="https://chrislaunches.com">Chris DeWeese</a></p>
+</footer>
 
-  <script>
-    let currentMode = "scmp99";
-    let currentSession = null;
-    let currentPhotoIdx = 0;
-    let viewMode = "crop"; // default straight to 1:1 Pixel Zoom so you see sharpness immediately!
-    let sliderPct = 50;
-    let lastSourceAction = null;
+<script>
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => {
+    const n = Object.assign(document.createElement(tag), props);
+    for (const k of kids) if (k != null) n.append(k);
+    return n;
+  };
 
-    function fmtBytes(b) {
-      if (b === null || b === undefined) return "—";
-      if (b >= 1e6) return (b / 1e6).toFixed(2) + " MB";
-      if (b >= 1e3) return (b / 1e3).toFixed(1) + " KB";
-      return b + " B";
+  const ROUTES = {
+    "exact_ref": "Exact duplicate, stored as a reference",
+    "burst_warp": "Burst shot, aligned to its anchor",
+    "relight_grid": "Day and night pair, relit from its anchor",
+    "anchor:avif_ssim": "AV1, tuned for structure",
+    "anchor:avif_iq": "AV1, tuned for fine texture",
+    "anchor:jxl_dct_ll": "JPEG XL, lossless JPEG transcode",
+    "anchor:jxl_px_ll": "JPEG XL, lossless pixels",
+  };
+
+  let session = null;
+  let photoIdx = 0;
+  let lastRun = null;
+  let runId = 0;
+
+  const mode = () => document.querySelector("input[name=mode]:checked").value;
+  const view = () => document.querySelector("input[name=view]:checked").value;
+
+  function bytes(b) {
+    if (b == null) return "n/a";
+    if (b >= 1e9) return (b / 1e9).toFixed(2) + " GB";
+    if (b >= 1e7) return (b / 1e6).toFixed(1) + " MB";
+    if (b >= 1e6) return (b / 1e6).toFixed(2) + " MB";
+    if (b >= 1e3) return (b / 1e3).toFixed(1) + " KB";
+    return b + " B";
+  }
+  const pct = (x, d = 2) => (x * 100).toFixed(d) + "%";
+  const ratio = (r) => (r >= 10 ? Math.round(r) : r.toFixed(1)) + "×";
+
+  function show(state) {
+    for (const id of ["loading", "error", "results"]) $(id).hidden = id !== state;
+  }
+
+  async function run(label, request) {
+    const id = ++runId;
+    lastRun = { label, request };
+    $("loading-text").textContent = label;
+    show("loading");
+    try {
+      const data = await request();
+      if (id !== runId) return;
+      render(data);
+      show("results");
+    } catch (e) {
+      if (id !== runId) return;
+      $("error-text").textContent = e.message;
+      show("error");
+    }
+  }
+
+  async function post(url, payload) {
+    let res, data;
+    try {
+      res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      data = await res.json();
+    } catch (_) {
+      throw new Error("The studio server did not answer. Check that super-compressor serve is still running.");
+    }
+    if (!res.ok || data.error) throw new Error(data.error || `The server answered ${res.status}.`);
+    return data;
+  }
+
+  const fileB64 = (file) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result.split(",")[1]);
+    r.onerror = () => reject(new Error(`${file.name} could not be read. Try choosing it again.`));
+    r.readAsDataURL(file);
+  });
+
+  const runDemo = () => run("Compressing the demo library", () => post("/api/compress/demo", { mode: mode() }));
+  const runFolder = (folder) => run(`Compressing ${folder}`, () => post("/api/compress/folder", { folder, mode: mode() }));
+  function runPhotos(fileList) {
+    const files = Array.from(fileList);
+    if (!files.length) return;
+    let encoded = null;
+    run(`Compressing ${files.length} ${files.length === 1 ? "photo" : "photos"}`, async () => {
+      encoded ??= await Promise.all(files.map(async (f) => ({ name: f.name, data_b64: await fileB64(f) })));
+      return post("/api/compress/upload", { mode: mode(), files: encoded });
+    });
+  }
+  function runArchive(file) {
+    if (!file) return;
+    run(`Decoding ${file.name}`, async () => post("/api/decompress/scmp", { name: file.name, data_b64: await fileB64(file) }));
+  }
+
+  function stat(value, name, note) {
+    return el("div", { className: "card stack gap-1" },
+      el("span", { className: "t-xl", textContent: value }),
+      el("span", { className: "label", textContent: name }),
+      note ? el("span", { className: "t-sm muted", textContent: note }) : null);
+  }
+
+  function setTarget(id, value, goal) {
+    $(id).setAttribute("value", value >= goal ? 100 : Math.min(99, (value / goal) * 100).toFixed(1));
+  }
+
+  function render(s) {
+    session = s;
+    const decoded = s.type === "decompressed";
+    const n = `${s.photo_count} ${s.photo_count === 1 ? "photo" : "photos"}`;
+
+    $("res-title").replaceChildren(
+      decoded ? `${n} rebuilt ` : `${ratio(s.ratio_vs_raw)} smaller `,
+      el("span", { className: "muted", textContent: decoded ? `${s.archive_name} · ${s.decode_sec} s` : `${s.source_label} · ${n}` }));
+    $("download").href = `/api/session/${s.session_id}/archive.scmp`;
+    $("download").download = s.archive_name;
+
+    const exact = s.exact_count === s.photo_count;
+    const match = decoded ? stat(`${s.decode_sec} s`, "To rebuild", n)
+      : exact ? stat("100%", "Pixels identical", `${s.exact_count} of ${s.photo_count} photos · ${s.encode_sec} s`)
+      : stat(pct(s.avg_ms_ssim), "Visual match, MS-SSIM", `Lowest ${pct(s.min_ms_ssim, 1)} · ${s.avg_psnr} dB`);
+    $("stats").replaceChildren(
+      stat(bytes(s.archive_bytes), ".scmp file", `${s.dictionary_count} dictionary ${s.dictionary_count === 1 ? "anchor" : "anchors"}`),
+      stat(`${s.reduction_vs_raw_pct}%`, "Smaller than raw pixels", `${ratio(s.ratio_vs_raw)} · from ${bytes(s.raw_bytes)}`),
+      stat(`${s.reduction_vs_source_pct}%`, "Smaller than the originals", `from ${bytes(s.source_bytes)} of files`),
+      match);
+
+    $("targets").hidden = decoded;
+    if (!decoded) {
+      $("t-size-v").textContent = `${s.reduction_vs_raw_pct}%`;
+      setTarget("t-size", s.reduction_vs_raw_pct, 99);
+      $("t-size-row").hidden = s.mode === "lossless";
+      if (s.mode === "lossless") {
+        $("t-match-name").textContent = "Every pixel identical";
+        $("t-match-v").textContent = `${s.exact_count} of ${s.photo_count}`;
+        setTarget("t-match", s.exact_count, s.photo_count);
+      } else {
+        $("t-match-name").textContent = "99% visual match";
+        $("t-match-v").textContent = pct(s.avg_ms_ssim);
+        setTarget("t-match", s.avg_ms_ssim * 100, 99);
+      }
     }
 
-    function switchTab(tab) {
-      document.getElementById("tab-compress").classList.toggle("active", tab === "compress");
-      document.getElementById("tab-decompress").classList.toggle("active", tab === "decompress");
-      document.getElementById("panel-compress").classList.toggle("hidden", tab !== "compress");
-      document.getElementById("panel-decompress").classList.toggle("hidden", tab !== "decompress");
-    }
+    const counts = Object.entries(s.strategy_counts || {}).sort((a, b) => b[1] - a[1]);
+    $("routes").replaceChildren(...counts.map(([k, v]) => el("div", { className: "stack gap-1 t-sm" },
+      el("div", { className: "row between" }, el("span", { textContent: ROUTES[k] || k }), el("span", { className: "muted", textContent: `${v} of ${s.photo_count}` })),
+      el("meter", { value: v, max: s.photo_count, textContent: `${v} of ${s.photo_count}` }))));
 
-    function setMode(mode) {
-      currentMode = mode;
-      document.getElementById("pill-scmp99").classList.toggle("active", mode === "scmp99");
-      document.getElementById("pill-lossless").classList.toggle("active", mode === "lossless");
-      if (lastSourceAction) lastSourceAction();
-    }
+    $("strip").replaceChildren(...s.photos.map((p, i) => {
+      const b = el("button", { type: "button", className: "card thumb" },
+        el("img", { src: `/api/session/${s.session_id}/img/${i}/thumb`, alt: "", loading: "lazy" }),
+        el("span", { className: "truncate", textContent: p.name }),
+        el("span", { className: "muted truncate", textContent: p.ms_ssim ? `${bytes(p.stored_bytes)} · ${pct(p.ms_ssim, 1)}` : bytes(p.stored_bytes) }));
+      b.setAttribute("role", "listitem");
+      b.onclick = () => select(i);
+      return b;
+    }));
 
-    function showStatus(msg, isError = false) {
-      const bar = document.getElementById("status-bar");
-      bar.classList.add("show");
-      bar.classList.toggle("error", isError);
-      document.getElementById("status-spinner").style.display = isError ? "none" : "block";
-      document.getElementById("status-text").textContent = msg;
-    }
-    function hideStatus() { document.getElementById("status-bar").classList.remove("show"); }
+    $("stage").classList.toggle("single", decoded);
+    select(0);
+  }
 
-    async function postJSON(url, payload) {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+  function fact(name, value) {
+    return el("div", { className: "row between gap-4" }, el("span", { className: "muted", textContent: name }), el("span", { textContent: value }));
+  }
+
+  function select(i) {
+    photoIdx = i;
+    const p = session.photos[i];
+    [...$("strip").children].forEach((b, j) => j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+    $("photo-name").textContent = p.name;
+    $("photo-dims").textContent = `${p.width} × ${p.height}`;
+    const kept = 100 * (1 - p.stored_bytes / Math.max(1, p.raw_bytes));
+    $("facts").replaceChildren(
+      fact("Stored as", p.codec_detail || p.strategy),
+      fact("Raw pixels", bytes(p.raw_bytes)),
+      fact("Original file", bytes(p.orig_bytes)),
+      fact("In the .scmp", `${bytes(p.stored_bytes)} · ${kept.toFixed(2)}% smaller`),
+      fact("Match", p.exact ? "Every pixel" : p.ms_ssim ? `${pct(p.ms_ssim)} · ${p.psnr} dB` : "Not measured"));
+    $("manifest").textContent = JSON.stringify(p.representation_json, null, 2);
+    paint();
+  }
+
+  function paint() {
+    if (!session) return;
+    const v = view(), sid = session.session_id;
+    $("stage").hidden = v === "planes";
+    $("planes").hidden = v !== "planes";
+    if (v === "planes") return loadPlanes();
+    $("stage").classList.toggle("crop", v === "crop");
+    const k = v === "crop" ? "_crop" : "";
+    $("img-rec").src = `/api/session/${sid}/img/${photoIdx}/rec${k}`;
+    $("img-orig").src = session.type === "decompressed" ? $("img-rec").src : `/api/session/${sid}/img/${photoIdx}/orig${k}`;
+  }
+
+  async function loadPlanes() {
+    const sid = session.session_id, idx = photoIdx, grid = $("plane-grid");
+    grid.replaceChildren(...Array.from({ length: 8 }, () => el("div", { className: "skeleton", style: "aspect-ratio: 1" })));
+    try {
+      const res = await fetch(`/api/session/${sid}/bitplanes/${idx}`);
       const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || "Request failed");
-      return data;
+      if (!res.ok) throw new Error(data.error);
+      if (sid !== session.session_id || idx !== photoIdx) return;
+      grid.replaceChildren(...data.planes.map((bp) => {
+        const share = Math.max(0, bp.compress_pct);
+        return el("div", { className: "stack gap-2 t-sm plane" },
+          el("img", { src: `/api/session/${sid}/bpimg/${idx}/${bp.bit}`, alt: `Bit ${bp.bit} of the green channel` }),
+          el("div", { className: "row between" }, el("span", { textContent: `Bit ${bp.bit}` }), el("span", { className: "label", textContent: bp.label })),
+          el("meter", { value: share, max: 100, textContent: `${share}%` }),
+          el("span", { className: "muted t-xs", textContent: `${share.toFixed(0)}% smaller alone` }));
+      }));
+    } catch (e) {
+      grid.replaceChildren(el("p", { className: "t-sm danger", textContent: `The bit planes did not load. ${e.message || ""} Pick the view again to retry.` }));
     }
+  }
 
-    async function runDemo() {
-      lastSourceAction = runDemo;
-      showStatus(`Running Super-Compressor (${currentMode}) on 12-photo Dictionary Demo...`);
-      try {
-        const data = await postJSON("/api/compress/demo", { mode: currentMode });
-        hideStatus();
-        renderSession(data);
-      } catch (e) { showStatus(e.message, true); }
+  // Direction
+  document.querySelectorAll("input[name=direction]").forEach((r) => r.addEventListener("change", () => {
+    $("panel-compress").hidden = r.value !== "compress";
+    $("panel-decompress").hidden = r.value !== "decompress";
+  }));
+
+  // View and split
+  document.querySelectorAll("input[name=view]").forEach((r) => r.addEventListener("change", paint));
+  $("split").addEventListener("input", (e) => $("stage").style.setProperty("--split", e.target.value));
+
+  // Mode: run the same photos again in the new mode
+  document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", () => {
+    if (lastRun && !lastRun.label.startsWith("Decoding")) run(lastRun.label, lastRun.request);
+  }));
+
+  // Inputs
+  function wireDrop(zone, input, onFiles) {
+    input.addEventListener("change", () => { onFiles(input.files); input.value = ""; });
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+    zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); onFiles(e.dataTransfer.files); });
+  }
+  wireDrop($("photo-drop"), $("photo-input"), runPhotos);
+  wireDrop($("scmp-drop"), $("scmp-input"), (fs) => runArchive(fs[0]));
+
+  $("folder-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = $("folder"), folder = input.value.trim();
+    if (!folder) return input.setAttribute("aria-invalid", "true");
+    runFolder(folder);
+  });
+  $("folder").addEventListener("input", (e) => e.target.removeAttribute("aria-invalid"));
+  $("run-demo").addEventListener("click", runDemo);
+  $("retry").addEventListener("click", () => lastRun && run(lastRun.label, lastRun.request));
+
+  // A folder set with SCMP_PRESET_DIR gets its own button
+  fetch("/api/presets").then((r) => r.json()).then(({ presets = [] }) => {
+    for (const p of presets) {
+      const b = el("button", { type: "button", className: "btn secondary sm", textContent: `Compress ${p.label}` });
+      b.onclick = () => runFolder(p.folder);
+      $("samples").prepend(b);
+      $("folder").value = p.folder;
     }
+  }).catch(() => {});
 
-    async function runFolder(folderPath) {
-      lastSourceAction = () => runFolder(folderPath);
-      document.getElementById("folder-path").value = folderPath;
-      showStatus(`Optimizing ${folderPath} with Global Water-Filling (${currentMode})...`);
-      try {
-        const data = await postJSON("/api/compress/folder", { folder: folderPath, mode: currentMode });
-        hideStatus();
-        renderSession(data);
-      } catch (e) { showStatus(e.message, true); }
-    }
-
-    function runFolderInput() {
-      const p = document.getElementById("folder-path").value.trim();
-      if (!p) return showStatus("Enter a folder path first.", true);
-      runFolder(p);
-    }
-
-    function fileToB64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(",")[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function handlePhotoFiles(fileList) {
-      const files = Array.from(fileList);
-      if (!files.length) return;
-      showStatus(`Reading ${files.length} photo(s)...`);
-      const encoded = [];
-      for (const f of files) encoded.push({ name: f.name, data_b64: await fileToB64(f) });
-      const runUpload = async () => {
-        showStatus(`Optimizing ${encoded.length} photo(s) with Global Water-Filling (${currentMode})...`);
-        try {
-          const data = await postJSON("/api/compress/upload", { mode: currentMode, files: encoded });
-          hideStatus();
-          renderSession(data);
-        } catch (e) { showStatus(e.message, true); }
-      };
-      lastSourceAction = runUpload;
-      await runUpload();
-    }
-
-    async function handleScmpFile(file) {
-      if (!file) return;
-      showStatus(`Decompressing ${file.name} back into full-resolution photos...`);
-      try {
-        const b64 = await fileToB64(file);
-        const data = await postJSON("/api/decompress/scmp", { name: file.name, data_b64: b64 });
-        hideStatus();
-        renderSession(data);
-      } catch (e) { showStatus(e.message, true); }
-    }
-
-    function renderSession(sess) {
-      currentSession = sess;
-      currentPhotoIdx = 0;
-      document.getElementById("results").classList.remove("hidden");
-
-      document.getElementById("res-source-label").textContent = `${sess.source_label} · ${sess.photo_count} photos`;
-      const dl = document.getElementById("download-scmp-btn");
-      dl.href = `/api/session/${sess.session_id}/archive.scmp`;
-      dl.download = sess.archive_name;
-      dl.textContent = `Download ${sess.archive_name} (${fmtBytes(sess.archive_bytes)})`;
-
-      // Goal Verification Chips
-      const gb = document.getElementById("goal-badges");
-      gb.innerHTML = "";
-      const c1 = document.createElement("span");
-      c1.className = "goal-chip";
-      c1.textContent = `${sess.reduction_vs_raw_pct >= 99 ? "✓" : "•"} ${sess.reduction_vs_raw_pct}% smaller than raw (${sess.ratio_vs_raw}×)`;
-      gb.appendChild(c1);
-
-      if (sess.avg_ms_ssim !== null) {
-        const msPct = (sess.avg_ms_ssim * 100).toFixed(2);
-        const c2 = document.createElement("span");
-        c2.className = "goal-chip";
-        c2.textContent = `${sess.avg_ms_ssim >= 0.99 ? "✓" : "•"} ${msPct}% visual match (MS-SSIM)`;
-        gb.appendChild(c2);
-      }
-      const c3 = document.createElement("span");
-      c3.className = "goal-chip info";
-      c3.textContent = `${sess.reduction_vs_source_pct}% smaller than iPhone files`;
-      gb.appendChild(c3);
-
-      document.getElementById("stat-raw").textContent = fmtBytes(sess.raw_bytes);
-      document.getElementById("stat-orig").textContent = `Original files on disk: ${fmtBytes(sess.source_bytes)}`;
-      document.getElementById("stat-scmp").textContent = fmtBytes(sess.archive_bytes);
-      document.getElementById("stat-dict").textContent = `${sess.dictionary_count} dictionary anchors`;
-      document.getElementById("stat-saved-raw").textContent = `${sess.reduction_vs_raw_pct}% (${sess.ratio_vs_raw}×)`;
-      document.getElementById("stat-saved-src").textContent = `${sess.reduction_vs_source_pct}% smaller than original JPG/PNG`;
-
-      if (sess.type === "decompressed") {
-        document.getElementById("stat-match").textContent = "Decoded";
-        document.getElementById("stat-time").textContent = `Reconstructed in ${sess.decode_sec}s`;
-      } else if (sess.exact_count === sess.photo_count) {
-        document.getElementById("stat-match").textContent = "100.0% Exact";
-        document.getElementById("stat-time").textContent = `Bit-for-bit identical · ${sess.encode_sec}s`;
-      } else {
-        document.getElementById("stat-match").textContent = `${(sess.avg_ms_ssim * 100).toFixed(2)}%`;
-        document.getElementById("stat-time").textContent = `Min ${(sess.min_ms_ssim * 100).toFixed(2)}% · ${sess.avg_psnr} dB · ${sess.encode_sec}s`;
-      }
-
-      const pills = document.getElementById("router-pills");
-      pills.innerHTML = "";
-      const labels = {
-        "exact_ref": "Exact Duplicate (0 B)",
-        "burst_warp": "Sub-Pixel Burst Warp",
-        "relight_grid": "Day/Night Relight Grid",
-        "anchor:avif_ssim": "Psychovisual AV1 (SSIM+QM)",
-        "anchor:avif_iq": "Psychovisual AV1 (Fine Texture IQ)",
-        "anchor:jxl_dct_ll": "JXL Bit-Exact JPEG DCT",
-        "anchor:jxl_px_ll": "JXL Bit-Exact Pixels",
-      };
-      for (const [k, v] of Object.entries(sess.strategy_counts || {})) {
-        const span = document.createElement("span");
-        span.className = "pill";
-        span.textContent = `${labels[k] || k}: ${v}`;
-        pills.appendChild(span);
-      }
-
-      const strip = document.getElementById("filmstrip");
-      strip.innerHTML = "";
-      sess.photos.forEach((p, i) => {
-        const div = document.createElement("div");
-        div.className = "thumb-item" + (i === 0 ? " active" : "");
-        div.onclick = () => selectPhoto(i);
-        const msStr = p.ms_ssim ? `${(p.ms_ssim * 100).toFixed(1)}%` : "ok";
-        div.innerHTML = `
-          <img src="/api/session/${sess.session_id}/img/${i}/thumb" loading="lazy" />
-          <div class="thumb-meta">
-            <strong>${p.name}</strong>
-            ${fmtBytes(p.stored_bytes)} · ${msStr}
-          </div>`;
-        strip.appendChild(div);
-      });
-
-      selectPhoto(0);
-    }
-
-    function setViewMode(mode) {
-      viewMode = mode;
-      document.getElementById("view-full").classList.toggle("active", mode === "full");
-      document.getElementById("view-crop").classList.toggle("active", mode === "crop");
-      document.getElementById("view-xray").classList.toggle("active", mode === "xray");
-      document.getElementById("compare-stage").classList.toggle("hidden", mode === "xray");
-      document.getElementById("bitplane-panel").classList.toggle("hidden", mode !== "xray");
-      if (mode === "xray") loadBitplanes();
-      else updateViewerImages();
-    }
-
-    async function loadBitplanes() {
-      if (!currentSession) return;
-      const grid = document.getElementById("bp-grid");
-      grid.innerHTML = "<div style='grid-column:1/-1; color:var(--muted); padding:20px; text-align:center;'>Scanning all 8 bit-planes...</div>";
-      try {
-        const sid = currentSession.session_id;
-        const res = await fetch(`/api/session/${sid}/bitplanes/${currentPhotoIdx}`);
-        const data = await res.json();
-        grid.innerHTML = "";
-        for (const bp of data.planes) {
-          const color = bp.compress_pct > 70 ? "#34d399" : (bp.compress_pct > 25 ? "#fbbf24" : "#f87171");
-          const card = document.createElement("div");
-          card.className = "bp-card";
-          card.innerHTML = `
-            <img src="/api/session/${sid}/bpimg/${currentPhotoIdx}/${bp.bit}" />
-            <div class="bp-info">
-              <div class="bp-head"><span>Bit ${bp.bit} (±${bp.weight})</span><span style="color:${color}">${bp.compress_pct}%</span></div>
-              <div class="bp-bar"><div class="bp-fill" style="width:${Math.max(2, bp.compress_pct)}%; background:${color};"></div></div>
-              <div style="color:var(--muted); font-size:10px;">${bp.label}</div>
-            </div>`;
-          grid.appendChild(card);
-        }
-      } catch (e) { grid.innerHTML = `<div style='color:#f87171'>${e.message}</div>`; }
-    }
-
-    function selectPhoto(idx) {
-      currentPhotoIdx = idx;
-      document.querySelectorAll(".thumb-item").forEach((el, i) => el.classList.toggle("active", i === idx));
-      const p = currentSession.photos[idx];
-      document.getElementById("cur-photo-name").textContent = p.name;
-      document.getElementById("cur-photo-dims").textContent = `${p.width} × ${p.height}`;
-      document.getElementById("cur-strat").textContent = p.codec_detail || p.strategy;
-      document.getElementById("cur-raw-size").textContent = fmtBytes(p.raw_bytes);
-      document.getElementById("cur-orig-size").textContent = fmtBytes(p.orig_bytes);
-      document.getElementById("cur-stored-size").textContent = `${fmtBytes(p.stored_bytes)} (${(100*(1-p.stored_bytes/Math.max(1,p.raw_bytes))).toFixed(2)}% raw)`;
-      document.getElementById("cur-match").textContent = p.exact
-        ? "100.0% Bit-Exact"
-        : (p.ms_ssim ? `${(p.ms_ssim * 100).toFixed(2)}% MS-SSIM (${p.psnr} dB)` : "Reconstructed from .scmp");
-
-      const pal = document.getElementById("cur-palette");
-      pal.innerHTML = "";
-      (p.palette || []).forEach(hex => {
-        const s = document.createElement("div");
-        s.className = "swatch";
-        s.style.background = hex;
-        pal.appendChild(s);
-      });
-
-      document.getElementById("cur-json").textContent = JSON.stringify(p.representation_json, null, 2);
-      if (viewMode === "xray") loadBitplanes();
-      else updateViewerImages();
-    }
-
-    function updateViewerImages() {
-      if (!currentSession) return;
-      const sid = currentSession.session_id;
-      const isDecompOnly = currentSession.type === "decompressed";
-      const origKind = viewMode === "crop" ? "orig_crop" : "orig";
-      const recKind = viewMode === "crop" ? "rec_crop" : "rec";
-
-      const imgOrig = document.getElementById("img-orig");
-      const imgRec = document.getElementById("img-rec");
-      const divider = document.getElementById("compare-divider");
-      const bLeft = document.getElementById("badge-left");
-
-      imgRec.src = `/api/session/${sid}/img/${currentPhotoIdx}/${recKind}`;
-      if (isDecompOnly) {
-        imgOrig.src = imgRec.src;
-        divider.style.display = "none";
-        bLeft.style.display = "none";
-        setSlider(0);
-      } else {
-        imgOrig.src = `/api/session/${sid}/img/${currentPhotoIdx}/${origKind}`;
-        divider.style.display = "block";
-        bLeft.style.display = "block";
-        setSlider(sliderPct);
-      }
-    }
-
-    function setSlider(pct) {
-      sliderPct = Math.max(0, Math.min(100, pct));
-      document.getElementById("after-wrap").style.clipPath = `inset(0 0 0 ${sliderPct}%)`;
-      document.getElementById("compare-divider").style.left = `${sliderPct}%`;
-    }
-
-    const stage = document.getElementById("compare-stage");
-    let dragging = false;
-    function updateDrag(clientX) {
-      const rect = stage.getBoundingClientRect();
-      setSlider(((clientX - rect.left) / rect.width) * 100);
-    }
-    stage.addEventListener("pointerdown", e => { dragging = true; stage.setPointerCapture(e.pointerId); updateDrag(e.clientX); });
-    stage.addEventListener("pointermove", e => { if (dragging) updateDrag(e.clientX); });
-    stage.addEventListener("pointerup", () => { dragging = false; });
-
-    function wireDrop(el, inputEl, cb) {
-      inputEl.addEventListener("change", e => cb(e.target.files));
-      el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("dragover"); });
-      el.addEventListener("dragleave", () => el.classList.remove("dragover"));
-      el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("dragover"); cb(e.dataTransfer.files); });
-    }
-    wireDrop(document.getElementById("photo-dropzone"), document.getElementById("photo-file-input"), handlePhotoFiles);
-    wireDrop(document.getElementById("scmp-dropzone"), document.getElementById("scmp-file-input"), fs => handleScmpFile(fs[0]));
-
-    async function init() {
-      try {
-        const res = await fetch("/api/presets");
-        const data = await res.json();
-        const row = document.getElementById("preset-buttons");
-        for (const p of (data.presets || [])) {
-          const btn = document.createElement("button");
-          btn.className = "btn btn-green";
-          btn.textContent = `Compress ${p.label}`;
-          btn.onclick = () => runFolder(p.folder);
-          row.insertBefore(btn, row.firstChild);
-          document.getElementById("folder-path").value = p.folder;
-        }
-      } catch (_) {}
-      runDemo();
-    }
-    init();
-  </script>
+  runDemo();
+</script>
 </body>
 </html>

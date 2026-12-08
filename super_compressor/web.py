@@ -79,7 +79,7 @@ def _compute_bitplanes(arr: np.ndarray, out_dir: Path, idx: int) -> list[dict]:
             "raw_bytes": len(packed),
             "compressed_bytes": zb,
             "compress_pct": pct,
-            "label": "Coarse structure" if bit >= 6 else ("Mid tones" if bit >= 4 else ("Fine detail" if bit >= 2 else "Noise / Static LSB")),
+            "label": "Shapes" if bit >= 6 else ("Tones" if bit >= 4 else ("Fine detail" if bit >= 2 else "Sensor noise")),
         })
     return planes
 
@@ -87,7 +87,7 @@ def _compute_bitplanes(arr: np.ndarray, out_dir: Path, idx: int) -> list[dict]:
 def _build_session_from_items(
     raw_items: list[tuple[str, np.ndarray, int, bytes | None]],
     mode: str = "scmp99",
-    source_label: str = "Uploaded Photos",
+    source_label: str = "Uploaded photos",
 ) -> dict:
     sid = uuid.uuid4().hex[:10]
     sdir = SESSIONS_ROOT / sid
@@ -236,7 +236,7 @@ def _build_session_from_scmp(archive_name: str, archive_bytes: bytes) -> dict:
     summary = {
         "session_id": sid,
         "type": "decompressed",
-        "source_label": f"Decompressed from {archive_path.name}",
+        "source_label": f"Decoded from {archive_path.name}",
         "mode": manifest.get("mode", "scmp99"),
         "archive_name": archive_path.name,
         "photo_count": len(photos_meta),
@@ -384,7 +384,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                     if cnt > 0:
                         presets.append({
                             "id": "custom_preset",
-                            "label": f"{preset_path.name} ({cnt} photos)",
+                            "label": preset_path.name,
                             "folder": str(preset_path),
                             "count": cnt,
                         })
@@ -448,15 +448,15 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             if path == "/api/compress/demo":
                 items = _generate_builtin_demo_items()
-                return self._send_json(_build_session_from_items(items, mode=mode, source_label="Built-in Dictionary Demo (12 mixed photos)"))
+                return self._send_json(_build_session_from_items(items, mode=mode, source_label="Demo library"))
 
             if path == "/api/compress/folder":
                 folder = Path(body.get("folder", "")).expanduser()
                 if not folder.exists() or not folder.is_dir():
-                    return self._send_json({"error": f"Folder not found: {folder}"}, 400)
+                    return self._send_json({"error": f"There is no folder at {folder}. Check the path and try again."}, 400)
                 paths = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED_EXTS)
                 if not paths:
-                    return self._send_json({"error": f"No supported photos found in {folder}"}, 400)
+                    return self._send_json({"error": f"{folder} has no HEIC, JPEG, PNG or WebP photos. Pick a folder that does."}, 400)
 
                 def _read_one(p: Path):
                     rf = p.read_bytes()
@@ -469,14 +469,14 @@ class StudioHandler(BaseHTTPRequestHandler):
             if path == "/api/compress/upload":
                 files = body.get("files", [])
                 if not files:
-                    return self._send_json({"error": "No files uploaded"}, 400)
+                    return self._send_json({"error": "No photos arrived. Choose at least one and try again."}, 400)
                 items = []
                 for f in files:
                     raw_b = base64.b64decode(f["data_b64"])
                     with Image.open(io.BytesIO(raw_b)) as im:
                         arr = np.array(im.convert("RGB"), dtype=np.uint8)
                     items.append((Path(f["name"]).name, arr, len(raw_b), raw_b))
-                return self._send_json(_build_session_from_items(items, mode=mode, source_label=f"Uploaded ({len(items)} photos)"))
+                return self._send_json(_build_session_from_items(items, mode=mode, source_label="Uploaded photos"))
 
             if path == "/api/decompress/scmp":
                 name = body.get("name", "archive.scmp")
