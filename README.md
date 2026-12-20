@@ -1,33 +1,35 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner-light.png" alt="Super-Compressor: photo libraries, 102× smaller. On 13 phone photos, 543.3 MB of raw pixels becomes a 5.3 MB .scmp file at 99.16% MS-SSIM, or 27.5 MB with every pixel identical." width="100%">
+  <img src="assets/banner-light.png" alt="Super-Compressor: 13 images, 40 MB of original files. 5.32 MB with lossy scmp99 or 27.51 MB with lossless compression." width="100%">
 </picture>
 
 <p>
+  <a href="https://github.com/chrisdeweese/super-compressor/actions/workflows/tests.yml"><img src="https://github.com/chrisdeweese/super-compressor/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555?style=flat-square" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-555?style=flat-square" alt="Python 3.10 or later">
   <img src="https://img.shields.io/badge/runs%20on-MPS%20%C2%B7%20CUDA%20%C2%B7%20CPU-555?style=flat-square" alt="Runs on Apple Silicon, CUDA or CPU">
 </p>
 
-Super-Compressor packs a whole folder of photos into one `.scmp` file. It treats the folder as a set instead of as separate files: an exact duplicate costs 0 bytes, a burst shot is stored as a small shift of its neighbour, and bytes go to the photos that need them most.
+Super-Compressor packs a folder of photos into one `.scmp` archive on your machine. It stores exact duplicates once and shares data between similar shots in a burst.
 
-| Mode | You get | On the 13-photo test set |
-| :--- | :--- | :--- |
-| `scmp99` (default) | 99% visual match (MS-SSIM) | **5.32 MB**, 102× smaller than raw pixels, 7.5× smaller than the original files |
-| `lossless` | Every pixel identical | **27.51 MB**, 20× smaller than raw pixels, 31% smaller than the original files |
+**40 MB of original files → 5.32 MB** on the [13-image benchmark](#benchmark). The default `scmp99` mode is lossy. Choose `lossless` to preserve every decoded RGB pixel.
 
-## Quick start
+## Install
 
-Needs Python 3.10 or later. Runs on Apple Silicon (MPS), CUDA or CPU.
+Use Python 3.10 or later and Git. The compressor runs on CPU, Apple Silicon (MPS) or CUDA. GitHub Actions tests Python 3.11 on CPU.
 
 ```bash
 git clone https://github.com/chrisdeweese/super-compressor.git
 cd super-compressor
-uv venv && source .venv/bin/activate
-uv pip install -e .
-
-super-compressor serve        # opens the studio at http://127.0.0.1:8787
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+super-compressor serve
 ```
+
+On Windows, use `py -m venv .venv` and activate with `.\.venv\Scripts\Activate.ps1` in PowerShell.
+
+Open [127.0.0.1:8787](http://127.0.0.1:8787) and load the built-in demo to try it without your own photos. Press Ctrl+C in the terminal to stop the server.
 
 ## The studio
 
@@ -52,10 +54,10 @@ Set `SCMP_PRESET_DIR=/path/to/photos` before `super-compressor serve` to get a o
 super-compressor encode ~/Pictures/Lisbon -o lisbon.scmp
 
 # Keep every pixel identical
-super-compressor encode ~/Pictures/Lisbon -o lisbon.scmp --mode lossless
+super-compressor encode ~/Pictures/Lisbon -o lisbon-lossless.scmp --mode lossless
 
 # Rebuild the photos as PNGs and check them against the originals
-super-compressor decode lisbon.scmp -o ./restored --verify-dir ~/Pictures/Lisbon
+super-compressor decode lisbon-lossless.scmp -o ./restored --verify-dir ~/Pictures/Lisbon
 
 # Run both modes on a folder and compare
 super-compressor benchmark ~/Pictures/Lisbon
@@ -86,14 +88,18 @@ flowchart LR
 
 ## Benchmark
 
-13 full-resolution phone photos, 12 to 24 MP, plus PNG screenshots. 543.3 MB as raw RGB pixels, 40.0 MB as files on disk.
+The [research report](RESEARCH_REPORT.md) measured 13 images (12 to 24 MP). The original JPEG and PNG files occupied **40.0 MB on disk**.
 
-| Mode | `.scmp` size | Smaller than raw pixels | Smaller than original files | Match |
-| :--- | ---: | ---: | ---: | :--- |
-| `scmp99` | 5.32 MB | 99.02% (102×) | 86.7% (7.5×) | 99.16% MS-SSIM, 39.3 dB |
-| `lossless` | 27.51 MB | 94.94% (20×) | 31.2%, up to 75% on screenshots | Every pixel identical |
+| Mode | Archive | Space saved on disk | Reconstruction |
+| :--- | ---: | ---: | :--- |
+| `scmp99` (default, lossy) | **5.32 MB** | **86.7%** | 99.16% MS-SSIM, 39.3 dB PSNR |
+| `lossless` | 27.51 MB | 31.2% | Identical RGB pixels |
 
-Phone cameras already throw away about 92% of the raw data when they save a JPEG, so `lossless` can only take about 31% more out of those files. On true camera RAW files, lossless compression is held to roughly 50 to 70% by sensor noise. [RESEARCH_REPORT.md](RESEARCH_REPORT.md) has the measurements.
+**Why 102×?** Decoding the same files into uncompressed RGB pixels takes 543.3 MB. That is 102× the size of the 5.32 MB archive. The files you actually store are 7.5× its size.
+
+MS-SSIM measures visual similarity, not the percentage of identical pixels. Lossless mode restores pixels to PNGs, not the original file bytes or metadata. Keep your originals until you have verified the results.
+
+Results depend on your mix of photos. Run `super-compressor benchmark ~/Pictures/Lisbon` with your own folder to compare both modes against the files on disk and the decoded pixels.
 
 ## Research lab
 
@@ -110,18 +116,24 @@ The 10 experiments that led to this design are in [`experiments/`](experiments/)
 | [`exp7_real_ai_99_codec.py`](experiments/exp7_real_ai_99_codec.py) | BLIP captions with Swin2SR 4× upscaling against SD-Turbo diffusion at about 28 KB per photo |
 | [`loop_99x_optimizer.py`](experiments/loop_99x_optimizer.py) | Full-resolution SSIM comparison of WebP, JPEG XL, AVIF and library-wide byte sharing |
 | [`loop2_cross_domain_breakthrough.py`](experiments/loop2_cross_domain_breakthrough.py) | Mipmap scaling, bilateral noise filtering, and 2 KB per-photo restoration networks |
-| [`loop3_psycho_av1_99x.py`](experiments/loop3_psycho_av1_99x.py) | Tuned AV1 plus library-wide byte sharing, which reached 102× at 99.2% MS-SSIM |
+| [`loop3_psycho_av1_99x.py`](experiments/loop3_psycho_av1_99x.py) | Tuned AV1 plus library-wide byte sharing, which reached 102× relative to raw RGB at 99.2% MS-SSIM |
 
 | Object-layer dictionary (`exp4`) | Splats, SIREN and WebP at the same size (`exp5`) |
 | :---: | :---: |
 | ![Original, dictionary only, and dictionary plus a patch for new objects](outputs/library_layers_gallery.png) | ![Left to right: original, 2D Gaussian splats, SIREN network weights, WebP](outputs/compare_Orig_Splats_SIREN_WebP.png) |
 | Original, dictionary only, dictionary plus a patch for new objects. 99.01% smaller per photo at 1,000 photos. | Left to right: original, 2D Gaussian splats, SIREN network weights, WebP. |
 
-## Tests
+## Contributing
+
+Fork the repository, follow [Install](#install) with your fork’s URL, and create a branch for your change. Add a regression test for a bug fix, then run the same round-trip tests as [GitHub Actions](https://github.com/chrisdeweese/super-compressor/actions/workflows/tests.yml):
 
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+Open a pull request against `main` with the change and test results. For compression changes, include before and after archive sizes, source file sizes, and quality scores on the same images. No need to share private photos.
+
+If Super-Compressor saved you space, a star helps other photographers find it.
 
 ## Author
 
